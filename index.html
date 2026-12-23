@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Don’t Peek</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A three-minute game about why checking an A/B test early will fool you.">
+<style>
+@font-face{font-family:DynaPuff;src:url(fonts/dynapuff.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{color-scheme:light dark;
+  --wall:light-dark(#ffbccb,#4a1338);--grout:light-dark(#ffa9bc,#561a43);--ink:light-dark(#3a0d2b,#ffe6da);
+  --counter:light-dark(#3a0d2b,#220618);--on-counter:#ffeee2;--soft:#e9b9c4;--lift:light-dark(#5b1f47,#431233);
+  --enamel:#bd1b50;--enamel-dk:#8c0f39;--enamel-lt:#df4676;--butter:#ffd45e;--butter-dk:#d99a22;--china:#fffaf3;--china-sh:#e6cfd6;--plum:#3a0d2b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;
+  background:var(--counter)}
+h1,h2,.big,button{font-family:DynaPuff,Figtree,system-ui,sans-serif}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none!important}
+
+.kitchen{padding:0 16px;background:
+  linear-gradient(var(--grout) 2px,transparent 2px) 0 0/100% 46px,
+  linear-gradient(90deg,var(--grout) 2px,transparent 2px) 50% 0/46px 100%,var(--wall)}
+header{max-width:520px;margin:auto;display:flex;align-items:center;justify-content:space-between;height:54px}
+h1{font-size:30px;line-height:1;margin:0;font-weight:700}
+#clock{border:2px solid var(--ink);background:var(--wall);color:var(--ink);font:600 14px Figtree,system-ui,sans-serif;border-radius:22px;min-height:44px;padding:0 14px;cursor:pointer}
+
+.rail{height:10px;margin:0 -16px;background:linear-gradient(#fff0b8,var(--butter) 40%,var(--butter-dk))}
+.ticket{width:min(330px,92%);margin:-5px auto 0;padding:12px 16px 15px;background:var(--china);color:var(--plum);text-align:center;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),95% 100%,90% calc(100% - 7px),85% 100%,80% calc(100% - 7px),75% 100%,70% calc(100% - 7px),65% 100%,60% calc(100% - 7px),55% 100%,50% calc(100% - 7px),45% 100%,40% calc(100% - 7px),35% 100%,30% calc(100% - 7px),25% 100%,20% calc(100% - 7px),15% 100%,10% calc(100% - 7px),5% 100%,0 calc(100% - 7px))}
+.ticket h2{font-size:20px;line-height:1.15;margin:0;font-weight:700}
+.ticket p{margin:2px 0 0;font-size:15px}
+
+.scene{position:relative;width:min(100%,460px,max(240px,calc((100dvh - 358px)*.957)));margin:10px auto 0;aspect-ratio:360/376}
+.scene svg{display:block;width:100%;height:100%;overflow:visible}
+.bubble{position:absolute;left:50%;bottom:1.5%;translate:-50% 0;width:max-content;max-width:78%;padding:7px 14px;border-radius:16px;background:var(--china);color:var(--plum);
+  font-weight:600;font-size:15px;line-height:1.25;text-align:center;opacity:0;scale:.6;transition:.18s}
+.bubble::before{content:"";position:absolute;left:50%;top:-9px;margin-left:-9px;border:9px solid transparent;border-top:0;border-bottom-color:var(--china)}
+.open .bubble{opacity:1;scale:1;transition:.25s .3s cubic-bezier(.3,1.6,.6,1)}
+.done .bubble{display:none}
+
+.door{transform-box:fill-box;transform-origin:50% 100%;transition:transform .16s .14s ease-out}
+.flap{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0);transition:transform .14s ease-in}
+.open .door{transform:scaleY(0);transition:transform .16s ease-in}
+.open .flap{transform:scaleY(1);transition:transform .18s .15s ease-out}
+.gust path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-dasharray:90 400;stroke-dashoffset:90;opacity:0}
+.chill .gust path{animation:gust .75s .12s ease-out both}
+.chill .gust path:nth-child(2){animation-delay:.2s}.chill .gust path:nth-child(3){animation-delay:.28s}
+@keyframes gust{0%{stroke-dashoffset:90;opacity:.95}70%{opacity:.9}100%{stroke-dashoffset:-190;opacity:0}}
+#needle{transform-origin:276px 74px;transition:transform .7s cubic-bezier(.3,1.9,.5,1)}
+.face>g{display:none}
+[data-mood=sleep] .sleep,[data-mood=shock] .shock,[data-mood=miffed] .miffed,[data-mood=cross] .cross,[data-mood=proud] .proud,[data-mood=flop] .flop,[data-mood=calm] .calm{display:block}
+
+.done .ticket,.done .rail{display:none}
+.done .scene{aspect-ratio:300/226;width:min(100%,400px);margin-top:0}
+.done .scene svg{overflow:hidden;border-radius:18px 18px 0 0}
+
+.counter{flex:1;padding:14px 16px 20px;background:var(--counter);color:var(--on-counter);border-top:8px solid var(--butter)}
+.counter>*{max-width:488px;margin-inline:auto}
+.reading{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;align-items:center;align-content:center;min-height:94px}
+.big{font-size:44px;line-height:1;font-weight:700;color:var(--butter);min-width:2.1ch;text-align:center}
+.reading p{margin:0}.reading .small{font-size:14px;color:var(--soft)}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.keys button,#again{min-height:56px;border:0;border-radius:16px;font-size:18px;line-height:1.1;font-weight:700;padding:6px 10px;cursor:pointer;background:var(--butter);color:var(--plum);box-shadow:0 5px 0 var(--butter-dk)}
+.keys #two{background:var(--china);box-shadow:0 5px 0 #c9a3b0}
+.keys button:active,#again:active{translate:0 4px;box-shadow:0 1px 0 var(--butter-dk)}
+.solo{grid-template-columns:1fr}
+button:focus-visible,h2:focus-visible{outline:3px solid var(--china);outline-offset:3px}
+#clock:focus-visible{outline-color:var(--ink)}
+h2:focus{outline-offset:6px}
+
+.result h2{font-size:34px;line-height:1.05;margin:2px 0 6px;color:var(--butter);font-weight:700}
+.result p{margin:0 0 10px;max-width:62ch}
+.result h3{font-size:15px;margin:14px 0 4px;font-weight:700}
+#chart{display:block;width:100%;height:170px;overflow:visible}
+#chart text{font:600 13px Figtree,system-ui,sans-serif;fill:var(--on-counter)}
+.tally{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 14px;padding:0;list-style:none;text-align:center;font-size:14px}
+.tally li{background:var(--lift);border-radius:12px;padding:8px 4px}
+.tally b{display:block;font:700 26px/1 DynaPuff,Figtree,sans-serif;margin-bottom:3px}
+#again{width:100%}
+.result .fine{font-size:13px;color:var(--soft);margin:16px 0 0}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.gust{display:none}}
+</style>
+</head>
+<body>
+<main id="game" style="display:contents">
+<div class="kitchen">
+  <header><h1>Don’t Peek</h1><button id="clock" type="button">Pause</button></header>
+  <div class="rail"></div>
+  <div class="ticket"><h2 id="question"></h2><p>Which sells more? 14 days in the oven.</p></div>
+
+  <div class="scene" id="scene">
+  <svg id="oven" viewBox="0 0 360 376" aria-hidden="true">
+    <defs>
+      <radialGradient id="heat" cx=".5" cy="1" r=".95"><stop offset="0" stop-color="#ff9a3d"/><stop offset=".5" stop-color="#a8341f"/><stop offset="1" stop-color="#3d0c1c"/></radialGradient>
+      <linearGradient id="dough" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5ad3f"/><stop offset="1" stop-color="#ffe09a"/></linearGradient>
+      <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".5" stop-color="#ffd45e"/><stop offset="1" stop-color="#c98a1b"/></linearGradient>
+      <linearGradient id="steam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9b0" stop-opacity=".88"/><stop offset="1" stop-color="#e2713a" stop-opacity=".62"/></linearGradient>
+      <clipPath id="puffclip"><path id="puffshape"/></clipPath>
+      <clipPath id="cave"><rect x="40" y="104" width="280" height="206" rx="12"/></clipPath>
+    </defs>
+    <!-- body -->
+    <rect x="12" y="2" width="336" height="374" rx="20" fill="#8c0f39"/>
+    <rect x="12" y="2" width="328" height="374" rx="20" fill="#bd1b50"/>
+    <path d="M22 26q0-15 15-15h60" fill="none" stroke="#f27a9f" stroke-width="4" stroke-linecap="round"/>
+    <rect x="32" y="332" width="296" height="34" rx="8" fill="#a31445"/><rect x="140" y="344" width="80" height="8" rx="4" fill="url(#brass)"/>
+    <!-- timer and luck dial -->
+    <text id="dayword" x="34" y="38" font-family="DynaPuff,Figtree,sans-serif" font-weight="700" font-size="21" fill="#fffaf3"></text>
+    <g id="pips"></g>
+    <path d="M222 74a54 54 0 0 1 108 0z" fill="#fffaf3"/>
+    <path id="zone" fill="#ffd45e"/>
+    <path d="M222 74a54 54 0 0 1 108 0z" fill="none" stroke="#3a0d2b" stroke-width="3" stroke-linejoin="round"/>
+    <text x="233" y="69" font-family="Figtree,sans-serif" font-weight="700" font-size="13" fill="#3a0d2b">luck</text>
+    <text x="296" y="69" font-family="Figtree,sans-serif" font-weight="700" font-size="13" fill="#3a0d2b">win</text>
+    <g id="needle"><path d="M273 74l3-46 3 46z" fill="#bd1b50"/></g><circle cx="276" cy="74" r="7" fill="#3a0d2b"/>
+    <!-- inside -->
+    <rect x="40" y="104" width="280" height="206" rx="12" fill="url(#heat)"/>
+    <path d="M40 128h280" stroke="#3a0d2b" stroke-width="3" opacity=".35"/>
+    <g id="bake">
+      <g stroke="#2a0716" stroke-width="4"><path d="M42 291h276"/><path d="M70 291v8M110 291v8M150 291v8M210 291v8M250 291v8M290 291v8"/></g>
+      <ellipse cx="184" cy="291" rx="66" ry="6" fill="#2a0716" opacity=".55"/>
+      <g id="puff" data-mood="sleep">
+        <use href="#puffshape" fill="url(#dough)"/>
+        <g clip-path="url(#puffclip)">
+          <ellipse id="crust" fill="#d9801f"/><ellipse id="shine" fill="#ffcf73"/>
+          <rect id="shade" y="90" width="60" height="170" fill="#c0631a" opacity=".28"/>
+        </g>
+        <g class="face" id="face">
+          <g class="sleep" fill="none" stroke="#3a0d2b" stroke-width="3.5" stroke-linecap="round"><path d="M-28 0q8 7 16 0M12 0q8 7 16 0M-6 17q6 5 12 0"/></g>
+          <g class="calm"><circle cx="-20" r="5" fill="#3a0d2b"/><circle cx="20" r="5" fill="#3a0d2b"/><path d="M-7 15q7 6 14 0" fill="none" stroke="#3a0d2b" stroke-width="3.5" stroke-linecap="round"/></g>
+          <g class="shock" stroke="#3a0d2b" stroke-width="3"><circle cx="-20" cy="-2" r="12" fill="#fff"/><circle cx="20" cy="-2" r="12" fill="#fff"/><circle cx="-20" cy="-2" r="3" fill="#3a0d2b"/><circle cx="20" cy="-2" r="3" fill="#3a0d2b"/><ellipse cy="19" rx="6" ry="8" fill="#7a1c33"/></g>
+          <g class="miffed" stroke="#3a0d2b" stroke-width="3" stroke-linecap="round"><circle cx="-20" r="10" fill="#fff"/><circle cx="20" r="10" fill="#fff"/><path d="M-30 0a10 10 0 0 1 20 0zM10 0a10 10 0 0 1 20 0z" fill="#e8952f"/><circle cx="-17" cy="4" r="3" fill="#3a0d2b"/><circle cx="23" cy="4" r="3" fill="#3a0d2b"/><path d="M-8 19h16"/></g>
+          <g class="cross" stroke="#3a0d2b" stroke-width="3" stroke-linecap="round"><circle cx="-19" r="10" fill="#fff"/><circle cx="19" r="10" fill="#fff"/><path d="M-30-6a11 11 0 0 1 21 7zM30-6a11 11 0 0 0-21 7z" fill="#e8952f"/><circle cx="-16" cy="4" r="3" fill="#3a0d2b"/><circle cx="16" cy="4" r="3" fill="#3a0d2b"/><path d="M-9 22q9-9 18 0" fill="none"/></g>
+          <g class="proud" fill="none" stroke="#3a0d2b" stroke-width="4" stroke-linecap="round"><path d="M-29 3q9-12 18 0M11 3q9-12 18 0"/><path d="M-10 12q10 14 20 0z" fill="#7a1c33" stroke-linejoin="round"/></g>
+          <g class="flop" fill="none" stroke="#3a0d2b" stroke-width="4" stroke-linecap="round"><path d="M-26-6l12 12M-14-6l-12 12M14-6l12 12M26-6l-12 12M-10 18q5-5 10 0t10 0"/></g>
+        </g>
+      </g>
+      <path d="M118 242h124l-13 44q-1 5-7 5h-84q-6 0-7-5z" fill="#fffaf3"/>
+      <path d="M222 242h20l-13 44q-1 5-7 5h-14z" fill="#e6cfd6"/>
+      <g stroke="#e6cfd6" stroke-width="3" stroke-linecap="round"><path d="M138 252l6 32M157 252l4 32M176 252l1 32M195 252l-2 32"/></g>
+      <rect x="111" y="235" width="138" height="11" rx="5.5" fill="#fffaf3"/><path d="M116 245h128" stroke="#d9bcc6" stroke-width="2"/>
+    </g>
+    <g class="gust" clip-path="url(#cave)"><path d="M30 150q70-34 120 0t90-14 90 6"/><path d="M30 186q60 26 120-4t100 10 80-14"/><path d="M30 222q80-26 130 2t80-8 90 6"/></g>
+    <!-- door, open then shut -->
+    <g class="flap"><path d="M32 316h296l26 58q2 6-6 6H12q-8 0-6-6z" fill="#8c0f39"/><path d="M64 324h232l16 42H48z" fill="#5c0a28"/><path d="M76 328h90l-14 34H60z" fill="#7d1739"/></g>
+    <g class="door">
+      <path fill-rule="evenodd" d="M46 94h268q14 0 14 14v202q0 14-14 14H46q-14 0-14-14V108q0-14 14-14zM72 132q-10 0-10 10v150q0 10 10 10h216q10 0 10-10V142q0-10-10-10z" fill="#d02a60"/>
+      <path d="M38 300v-190q0-10 10-10h40" fill="none" stroke="#f27a9f" stroke-width="4" stroke-linecap="round"/>
+      <rect x="62" y="132" width="236" height="170" rx="10" fill="url(#steam)" stroke="#8c0f39" stroke-width="5"/>
+      <path d="M84 150l28-12M84 178l70-34" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".45"/>
+      <rect x="86" y="105" width="188" height="13" rx="6.5" fill="url(#brass)"/><rect x="86" y="118" width="188" height="4" rx="2" fill="#8c0f39" opacity=".6"/>
+    </g>
+  </svg>
+  <div class="bubble" id="bubble" aria-hidden="true"></div>
+  </div>
+</div>
+
+<div class="counter">
+  <div id="play">
+    <div class="reading"><div class="big" id="number"></div><div><p id="line"></p><p class="small" id="note"></p></div></div>
+    <div class="keys solo" id="keys"><button id="one" type="button"></button><button id="two" type="button"></button></div>
+  </div>
+  <section class="result" id="result" hidden>
+    <h2 id="verdict" tabindex="-1"></h2><p id="story"></p><p id="cost"></p>
+    <h3>What the reading did, all 14 days</h3>
+    <svg id="chart" role="img"></svg>
+    <ul class="tally"><li><b id="t0">0</b>right calls</li><li><b id="t1">0</b>false wins</li><li><b id="t2">0</b>missed wins</li></ul>
+    <button id="again" type="button">Bake another</button>
+    <p class="fine">“Chance this is luck” is short for the p-value: how often pure luck alone would make a gap at least this big. Pouf is a made-up bakery, and its rounds are picked so you meet both real winners and duds.</p>
+  </section>
+  <div class="sr" id="say" role="status" aria-live="polite"></div>
+</div>
+</main>
+<script type="module" src="game.js"></script>
+</body>
+</html>

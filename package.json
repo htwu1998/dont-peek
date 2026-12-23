@@ -1,0 +1,6 @@
+{
+  "name": "dont-peek",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}
