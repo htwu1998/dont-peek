@@ -1,6 +1,8 @@
 import { Z05, rng, gaussian, luck, runTest, falseWinChance } from './stats.js';
+import { X, W, shape } from './souffle.js';
+import { openBatch } from './batch.js';
 
-const DAYS = 14;
+const DAYS = 14, ROUNDS = 4;
 const DAY_MS = 1250, FAST_MS = 230;
 // One day's noise in the gap, as a percentage of sales: 250 customers a side each
 // day, about 1 in 5 buying, gives a standard error of 17.9% on day one.
@@ -35,6 +37,15 @@ const NAGS = [
   'Madame Pouf: “My cousin would have called it by now.”',
 ];
 
+const score = [0, 0, 0]; // right calls, false wins, missed wins
+
+// Shows one screen: round, batch, fix or card.
+function screen(name) {
+  document.querySelectorAll('[data-on]').forEach(el => { el.hidden = !el.dataset.on.split(' ').includes(name); });
+  document.body.classList.toggle('done', false);
+  scrollTo(0, 0);
+}
+
 // ---------- dealing a round ----------
 // The rounds are picked, not random: a plain shuffle often never shows a dud that
 // looks like a winner, which is the whole lesson. Only the kind of round is chosen.
@@ -45,6 +56,7 @@ const KINDS = {
   dud:     { real: false, ok: z => !z.some(passes) && luck(z[13]) > 0.2 },
   early:   { real: true,  ok: z => z.slice(1, 5).some(passes) && luck(z[13]) < 0.02 },
   slow:    { real: true,  ok: z => !z.slice(0, 8).some(passes) && luck(z[13]) < 0.04 },
+  fooled:  { real: false, ok: z => !z.slice(0, 10).some(passes) && luck(z[13]) < 0.045 },
   short:   { real: true,  ok: z => luck(z[13]) > 0.055 && luck(z[13]) < 0.2 },
 };
 const random = rng((Math.random() * 2 ** 32) >>> 0), normal = gaussian(random);
@@ -53,12 +65,17 @@ const shuffle = list => {
   for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
   return out;
 };
-let kinds = ['tempter', ...shuffle(['dud', 'early', 'slow', 'short'])];
-let questions = [TESTS[0], ...shuffle(TESTS.slice(1))];
+let kinds = [], questions = [], round = 0;
 
+// One game: a dud that tempts you, then three of four others. The plain dud is now and
+// then swapped for one that still fools you on the last day, as about 1 in 20 do.
+function newGame() {
+  score.fill(0); round = 0;
+  kinds = ['tempter', ...shuffle(['early', 'slow', 'short', random() < 0.25 ? 'fooled' : 'dud']).slice(0, ROUNDS - 1)];
+  questions = [TESTS[0], ...shuffle(TESTS.slice(1))];
+  screen('round'); newRound();
+}
 function deal() {
-  if (!kinds.length) kinds = shuffle(Object.keys(KINDS));
-  if (!questions.length) questions = shuffle(TESTS);
   const kind = KINDS[kinds.shift()], [question, a, b] = questions.shift();
   for (;;) {
     const drift = kind.real ? (2.5 + 1.1 * random()) * (random() < 0.5 ? -1 : 1) : 0;
@@ -71,21 +88,14 @@ function deal() {
 const puff = { h: 14, to: 14, v: 0, lean: 0, lv: 0, dent: 0, dentTo: 0, frame: 0, last: 0 };
 
 function drawPuff() {
-  const rim = 240, x = 180, w = 57, h = Math.max(4, puff.h), top = rim - h, l = puff.lean, d = puff.dent;
-  const cap = 9 + h * 0.2, side = w + 3 + h * 0.11;
-  $('puffshape').setAttribute('d',
-    `M${x - w} ${rim + 8}C${x - w} ${rim - h * 0.4} ${x - side + l} ${top + cap * 1.7} ${x - side + l} ${top + cap}` +
-    `C${x - side + l} ${top} ${x - w * 0.82 + l} ${top - cap * 0.35} ${x - w * 0.52 + l} ${top - cap * 0.2 + d * 0.15}` +
-    `C${x - w * 0.25 + l} ${top + d} ${x + w * 0.25 + l} ${top + d} ${x + w * 0.52 + l} ${top - cap * 0.2 + d * 0.15}` +
-    `C${x + w * 0.82 + l} ${top - cap * 0.35} ${x + side + l} ${top} ${x + side + l} ${top + cap}` +
-    `C${x + side + l} ${top + cap * 1.7} ${x + w} ${rim - h * 0.4} ${x + w} ${rim + 8}Z`);
-  const oval = (id, cx, cy, rx, ry) => { const e = $(id); e.setAttribute('cx', cx); e.setAttribute('cy', cy); e.setAttribute('rx', rx); e.setAttribute('ry', ry); };
-  oval('crust', x + l, top - 2, side + 8, cap * 0.85 + 5);
-  oval('shine', x - w * 0.5 + l, top + cap * 0.35, 15, 3 + cap * 0.14);
-  $('shade').setAttribute('x', x + w * 0.62 + l);
-  // The eyes stay above the rim however low it sinks. The mouth does not.
+  const h = Math.max(4, puff.h), { path, top, cap, side, eyes } = shape(h, puff.lean, puff.dent), x = X + puff.lean;
+  $('puffshape').setAttribute('d', path);
+  const oval = (id, cx, cy, rx, ry) => { const el = $(id); el.setAttribute('cx', cx); el.setAttribute('cy', cy); el.setAttribute('rx', rx); el.setAttribute('ry', ry); };
+  oval('crust', x, top - 2, side + 8, cap * 0.85 + 5);
+  oval('shine', x - W * 0.5, top + cap * 0.35, 15, 3 + cap * 0.14);
+  $('shade').setAttribute('x', x + W * 0.62);
   const squash = Math.max(-0.22, Math.min(0.22, puff.v / 900));
-  $('face').setAttribute('transform', `translate(${x + l} ${Math.min(top + cap + 22, rim - 14)}) scale(${1 - squash} ${1 + squash})`);
+  $('face').setAttribute('transform', `translate(${x} ${eyes}) scale(${1 - squash} ${1 + squash})`);
 }
 function settle(now) {
   const dt = Math.min(0.032, (now - puff.last) / 1000 || 0.016); puff.last = now;
@@ -113,7 +123,6 @@ function height() {
 const dentNow = () => Math.min(11, game.looks.length * 2.2);
 
 // ---------- the round ----------
-const score = [0, 0, 0];
 let game, timer, later = [], paused = calm.matches, guardUntil = 0;
 const after = (ms, fn) => later.push(setTimeout(fn, calm.matches ? Math.min(ms, 300) : ms));
 const say = text => { $('say').textContent = text; };
@@ -148,11 +157,13 @@ function clockButton() {
 
 function newRound() {
   later.forEach(clearTimeout); later = []; clearTimeout(timer);
+  round++;
   game = { ...deal(), day: 0, looks: [], phase: 'intro', fast: false };
   document.body.classList.remove('done');
   $('scene').classList.remove('open', 'chill'); $('oven').setAttribute('viewBox', '0 0 360 376');
   $('result').hidden = true; $('play').hidden = false;
   $('question').textContent = game.question;
+  $('which').textContent = `Test ${round} of ${ROUNDS}. Which sells more in 14 days?`;
   $('number').textContent = '?';
   $('line').textContent = 'One may truly sell more. Or there may be no difference at all.';
   $('note').textContent = 'Results pile up behind the door, day by day.';
@@ -262,6 +273,8 @@ function reveal() {
     : `You looked ${looks} times. With no real difference, looking on those days would still show you a “winner” ${odds}% of the time, not 5%.`;
   $('verdict').textContent = title; $('story').textContent = story;
   score.forEach((n, i) => { $('t' + i).textContent = n; });
+  $('again').textContent = round < ROUNDS ? 'Bake another' : 'Now bake 1,000';
+  $('skip').hidden = round >= ROUNDS;
 
   game.phase = 'done'; $('keys').style.visibility = ''; document.body.classList.add('done');
   $('oven').setAttribute('viewBox', '30 100 300 226');
@@ -299,8 +312,14 @@ $('clock').onclick = () => {
   if (game.phase === 'baking') { game.fast = false; bakeButtons(); schedule(); }
   say(paused ? 'Clock paused. You turn the days.' : 'Clock running.');
 };
-$('again').onclick = () => { newRound(); $('one').focus({ preventScroll: true }); scrollTo(0, 0); say(`New test. ${game.question}`); };
+const bigBake = () => { clearTimeout(timer); openBatch({ screen, say, score, calm }); };
+$('again').onclick = () => {
+  if (round >= ROUNDS) return bigBake();
+  newRound(); $('one').focus({ preventScroll: true }); scrollTo(0, 0); say(`Test ${round} of ${ROUNDS}. ${game.question}`);
+};
+$('skip').onclick = bigBake;
+$('replay').onclick = () => { newGame(); $('one').focus({ preventScroll: true }); say(`Test 1 of ${ROUNDS}. ${game.question}`); };
 const rad = Math.PI * (1 - Z05 / 3.5);
 $('zone').setAttribute('d', `M276 74L${276 + 54 * Math.cos(rad)} ${74 - 54 * Math.sin(rad)}A54 54 0 0 1 330 74z`);
 const chartSize = new ResizeObserver(drawChart); chartSize.observe($('chart'));
-newRound();
+newGame();

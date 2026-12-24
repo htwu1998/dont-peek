@@ -58,25 +58,85 @@ export function runTest(days, drift, normal) {
   return z;
 }
 
-// Exact chance that a test with NO real difference passes the bar on at least one
-// of the given days, if you look on those days and stop at the first winner.
-// Carries the density of S from look to look (Armitage, McPherson & Rowe, 1969).
+// ---------- exact chances ----------
+// Follows the density of the running total S from look to look, keeping only the
+// tests that have not been called yet (Armitage, McPherson & Rowe, 1969).
+const N = 200; // Simpson intervals
+const TOP = 8; // a bar higher than this is as good as a locked door
+const phi = (x, v) => Math.exp(-x * x / (2 * v)) / Math.sqrt(2 * Math.PI * v);
+
+function walk(days, barAt) {
+  let points = [[0, 1]], at = 0, spent = 0;
+  const bars = [], cumulative = [];
+  days.forEach((day, k) => {
+    const sd = Math.sqrt(day - at), root = Math.sqrt(day);
+    // Chance of passing `bar` for the first time at this look.
+    const exit = bar => points.reduce((sum, [x, mass]) =>
+      sum + mass * (upperTail((bar * root - x) / sd) + upperTail((bar * root + x) / sd)), 0);
+    const bar = Math.min(TOP, barAt(k, exit, spent));
+    spent += exit(bar);
+    bars.push(bar); cumulative.push(spent);
+    if (k === days.length - 1) return;
+    const top = bar * root, h = 2 * top / N, before = points, gap = day - at;
+    points = Array.from({ length: N + 1 }, (_, i) => {
+      const y = -top + i * h, w = (i === 0 || i === N ? 1 : i % 2 ? 4 : 2) * h / 3;
+      return [y, w * before.reduce((sum, [x, mass]) => sum + mass * phi(y - x, gap), 0)];
+    });
+    at = day;
+  });
+  return { bars, cumulative, chance: spent };
+}
+const inOrder = days => [...new Set(days)].sort((a, b) => a - b);
+
+// Chance that a test with NO real difference passes the bar on at least one of the
+// given days, if you look on those days and stop at the first winner. `bar` is one
+// number for every look, or a list with one bar per look.
 export function falseWinChance(lookDays, bar = Z05) {
-  const days = [...new Set(lookDays)].sort((a, b) => a - b);
-  if (!days.length) return 0;
-  const N = 200; // Simpson intervals
-  const phi = (x, v) => Math.exp(-x * x / (2 * v)) / Math.sqrt(2 * Math.PI * v);
-  const grid = day => {
-    const top = bar * Math.sqrt(day), h = 2 * top / N;
-    return Array.from({ length: N + 1 }, (_, i) =>
-      [-top + i * h, (i === 0 || i === N ? 1 : i % 2 ? 4 : 2) * h / 3]);
-  };
-  let at = grid(days[0]);
-  let density = at.map(([x]) => phi(x, days[0]));
-  for (let k = 1; k < days.length; k++) {
-    const next = grid(days[k]), gap = days[k] - days[k - 1];
-    density = next.map(([y]) => at.reduce((sum, [x, w], i) => sum + w * density[i] * phi(y - x, gap), 0));
-    at = next;
+  const days = inOrder(lookDays);
+  return days.length ? walk(days, k => (Array.isArray(bar) ? bar[k] : bar)).chance : 0;
+}
+
+// ---------- the fix: alpha spending ----------
+// Lan & DeMets (1983), with their O'Brien-Fleming-type spending function. The 5%
+// risk of a false win is a budget. Very little of it may be spent early, and all of
+// it is spent by the planned end, however many looks there are and whenever they come.
+const zFor = tail => { // the z with this much probability above it
+  let lo = 0, hi = 10;
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (upperTail(mid) > tail) lo = mid; else hi = mid; }
+  return hi;
+};
+const Z_SIDE = zFor(0.0125);
+export const budget = share => 4 * upperTail(Z_SIDE / Math.sqrt(share)); // two sides, 5% in all
+
+// The bar |z| must pass at each look. Bars are rounded up to 3 decimals, so the exact
+// chance of a false win never goes over 5%.
+export function sequentialBars(lookDays, lastDay = Math.max(...lookDays)) {
+  const days = inOrder(lookDays);
+  return walk(days, (k, exit, spent) => {
+    const allowed = budget(days[k] / lastDay) - spent;
+    let lo = 0, hi = TOP;
+    if (exit(hi) >= allowed) return TOP;
+    for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (exit(mid) > allowed) lo = mid; else hi = mid; }
+    return Math.ceil(hi * 1000) / 1000;
+  }).bars;
+}
+
+// ---------- baking a big batch ----------
+// Runs `count` tests with evenly spaced looks and records, for each one, the look at
+// which each baker calls it (0 means never). The three bakers share the same tests.
+// When there is a real difference, calling the wrong side does not count as finding it.
+export function bakeBatch(count, looks, drift, normal, bars) {
+  const peeker = new Uint8Array(count), patient = new Uint8Array(count), glass = new Uint8Array(count);
+  let seen = 0, called = 0;
+  for (let i = 0; i < count; i++) {
+    const z = runTest(looks, drift, normal);
+    const right = k => (k && drift && z[k - 1] * drift < 0 ? 0 : k);
+    const a = right(z.findIndex(v => Math.abs(v) > Z05) + 1);
+    peeker[i] = a;
+    glass[i] = right(z.findIndex((v, k) => Math.abs(v) > bars[k]) + 1);
+    patient[i] = right(Math.abs(z[looks - 1]) > Z05 ? looks : 0);
+    // How big the lead looked when the peeker called it, next to its true size.
+    if (drift && a) { seen += z[a - 1] / Math.sqrt(a / looks) / drift; called++; }
   }
-  return 1 - at.reduce((sum, [, w], i) => sum + w * density[i], 0);
+  return { peeker, patient, glass, swell: called ? seen / called : 0 };
 }

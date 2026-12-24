@@ -63,14 +63,14 @@ h1{font-size:30px;line-height:1;margin:0;font-weight:700}
 .reading{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;align-items:center;align-content:center;min-height:94px}
 .big{font-size:44px;line-height:1;font-weight:700;color:var(--butter);min-width:2.1ch;text-align:center}
 .reading p{margin:0}.reading .small{font-size:14px;color:var(--soft)}
-.keys{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.keys button,#again{min-height:56px;border:0;border-radius:16px;font-size:18px;line-height:1.1;font-weight:700;padding:6px 10px;cursor:pointer;background:var(--butter);color:var(--plum);box-shadow:0 5px 0 var(--butter-dk)}
-.keys #two{background:var(--china);box-shadow:0 5px 0 #c9a3b0}
-.keys button:active,#again:active{translate:0 4px;box-shadow:0 1px 0 var(--butter-dk)}
+.keys,.next{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.keys button,.next button{min-height:56px;border:0;border-radius:16px;font-size:18px;line-height:1.1;font-weight:700;padding:6px 10px;cursor:pointer;background:var(--butter);color:var(--plum);box-shadow:0 5px 0 var(--butter-dk)}
+.keys #two,.next .plain{background:var(--china);box-shadow:0 5px 0 #c9a3b0}
+.keys button:active,.next button:active{translate:0 4px;box-shadow:0 1px 0 var(--butter-dk)}
 .solo{grid-template-columns:1fr}
-button:focus-visible,h2:focus-visible{outline:3px solid var(--china);outline-offset:3px}
+button:focus-visible{outline:3px solid var(--china);outline-offset:3px}
 #clock:focus-visible{outline-color:var(--ink)}
-h2:focus{outline-offset:6px}
+h2:focus{outline:0} /* only ever focused by script, to announce a new screen */
 
 .result h2{font-size:34px;line-height:1.05;margin:2px 0 6px;color:var(--butter);font-weight:700}
 .result p{margin:0 0 10px;max-width:62ch}
@@ -80,23 +80,65 @@ h2:focus{outline-offset:6px}
 .tally{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 14px;padding:0;list-style:none;text-align:center;font-size:14px}
 .tally li{background:var(--lift);border-radius:12px;padding:8px 4px}
 .tally b{display:block;font:700 26px/1 DynaPuff,Figtree,sans-serif;margin-bottom:3px}
-#again{width:100%}
+.text{display:block;margin:10px auto 0;min-height:44px;border:0;background:none;color:var(--on-counter);font:600 15px Figtree,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+.trays{max-width:520px;margin:12px auto 0;padding-bottom:16px;display:grid;gap:12px}
+.tray{background:#8c0f39;border-radius:16px;padding:8px 8px 9px;color:#fffaf3;box-shadow:0 5px 0 #5c0a28}
+.tray div{display:flex;align-items:center;gap:8px;padding:0 6px 6px 0}
+.tray svg{width:54px;height:46px;flex:none}
+.tray p{margin:0;flex:1;font-weight:600;line-height:1.2}
+.tray b{font:700 28px/1 DynaPuff,Figtree,sans-serif;color:var(--butter);text-align:right}
+.tray b span{display:block;font:600 13px/1.2 Figtree,sans-serif;color:#fffaf3}
+.tray canvas{display:block;width:100%;height:auto;aspect-ratio:50/14.5;border-radius:9px;background:#fffaf3}
+.panel h2{font-size:28px;line-height:1.1;margin:0 0 6px;color:var(--butter)}
+.panel h3{font-size:16px;margin:18px 0 4px}
+.panel p{margin:0 0 10px;max-width:62ch}
+.panel a{color:var(--butter)}
+.slide{display:block;font-weight:600}
+.slide output{font:700 22px/1 DynaPuff,Figtree,sans-serif;color:var(--butter)}
+input[type=range]{display:block;width:100%;height:44px;margin:0;accent-color:#ffd45e;cursor:pointer}
+input[type=range]:focus-visible{outline:3px solid var(--china);outline-offset:2px;border-radius:10px}
+#bars{display:block;width:100%;height:170px;overflow:visible}
+#bars text{font:600 13px Figtree,system-ui,sans-serif;fill:var(--on-counter)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:4px 0 10px}
+th{text-align:left;font-weight:600;padding:5px 0}td{padding:4px 0}thead th{font-size:13px;color:var(--soft)}
+th:last-child,td:last-child{text-align:right;padding-left:10px}
+tbody th{width:34%;padding-right:8px;line-height:1.2}
+td .day{display:flex;align-items:center;gap:7px;font-weight:700;white-space:nowrap}
+.bar{flex:none;height:22px;border-radius:0 5px 5px 0;background:#ff8fae}
+.glassrow .bar{background:var(--butter)}
+
+.card{max-width:430px;margin:18px auto 0;padding:16px 20px 18px;background:#fffaf3;color:#3a0d2b;border-radius:18px;box-shadow:0 7px 0 #e6cfd6}
+.card svg{display:block;width:100%;height:126px;margin:0 0 14px;padding-top:8px;background:#8c0f39;border-radius:12px}
+.card h2{text-wrap:balance;font-size:27px;line-height:1.08;text-align:center;margin:0 0 10px}
+.card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:12px 14px;align-items:center}
+.card dt{font:700 34px/1 DynaPuff,Figtree,sans-serif;color:#bd1b50;text-align:right}
+.card dd{margin:0;line-height:1.3}
+.card p{margin:14px 0 0;padding-top:10px;border-top:2px dashed #e6cfd6;text-align:center;text-wrap:balance;font-weight:600;font-size:15px;line-height:1.35}
+.cardwrap{padding-bottom:26px}
 .result .fine{font-size:13px;color:var(--soft);margin:16px 0 0}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.gust{display:none}}
 </style>
 </head>
 <body>
-<main id="game" style="display:contents">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <linearGradient id="dough" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5ad3f"/><stop offset="1" stop-color="#ffe09a"/></linearGradient>
+      <g id="ramekin"><path d="M118 242h124l-13 44q-1 5-7 5h-84q-6 0-7-5z" fill="#fffaf3"/>
+      <path d="M222 242h20l-13 44q-1 5-7 5h-14z" fill="#e6cfd6"/>
+      <g stroke="#e6cfd6" stroke-width="3" stroke-linecap="round"><path d="M138 252l6 32M157 252l4 32M176 252l1 32M195 252l-2 32"/></g>
+      <rect x="111" y="235" width="138" height="11" rx="5.5" fill="#fffaf3"/><path d="M116 245h128" stroke="#d9bcc6" stroke-width="2"/></g>
+</defs></svg>
+<main style="display:contents">
 <div class="kitchen">
-  <header><h1>Don’t Peek</h1><button id="clock" type="button">Pause</button></header>
+  <header><h1>Don’t Peek</h1><button id="clock" type="button" data-on="round">Pause</button></header>
+  <div data-on="round">
   <div class="rail"></div>
-  <div class="ticket"><h2 id="question"></h2><p>Which sells more? 14 days in the oven.</p></div>
+  <div class="ticket"><h2 id="question"></h2><p id="which"></p></div>
 
   <div class="scene" id="scene">
   <svg id="oven" viewBox="0 0 360 376" aria-hidden="true">
     <defs>
       <radialGradient id="heat" cx=".5" cy="1" r=".95"><stop offset="0" stop-color="#ff9a3d"/><stop offset=".5" stop-color="#a8341f"/><stop offset="1" stop-color="#3d0c1c"/></radialGradient>
-      <linearGradient id="dough" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5ad3f"/><stop offset="1" stop-color="#ffe09a"/></linearGradient>
       <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".5" stop-color="#ffd45e"/><stop offset="1" stop-color="#c98a1b"/></linearGradient>
       <linearGradient id="steam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9b0" stop-opacity=".88"/><stop offset="1" stop-color="#e2713a" stop-opacity=".62"/></linearGradient>
       <clipPath id="puffclip"><path id="puffshape"/></clipPath>
@@ -138,10 +180,7 @@ h2:focus{outline-offset:6px}
           <g class="flop" fill="none" stroke="#3a0d2b" stroke-width="4" stroke-linecap="round"><path d="M-26-6l12 12M-14-6l-12 12M14-6l12 12M26-6l-12 12M-10 18q5-5 10 0t10 0"/></g>
         </g>
       </g>
-      <path d="M118 242h124l-13 44q-1 5-7 5h-84q-6 0-7-5z" fill="#fffaf3"/>
-      <path d="M222 242h20l-13 44q-1 5-7 5h-14z" fill="#e6cfd6"/>
-      <g stroke="#e6cfd6" stroke-width="3" stroke-linecap="round"><path d="M138 252l6 32M157 252l4 32M176 252l1 32M195 252l-2 32"/></g>
-      <rect x="111" y="235" width="138" height="11" rx="5.5" fill="#fffaf3"/><path d="M116 245h128" stroke="#d9bcc6" stroke-width="2"/>
+      <use href="#ramekin"/>
     </g>
     <g class="gust" clip-path="url(#cave)"><path d="M30 150q70-34 120 0t90-14 90 6"/><path d="M30 186q60 26 120-4t100 10 80-14"/><path d="M30 222q80-26 130 2t80-8 90 6"/></g>
     <!-- door, open then shut -->
@@ -156,9 +195,29 @@ h2:focus{outline-offset:6px}
   </svg>
   <div class="bubble" id="bubble" aria-hidden="true"></div>
   </div>
+  </div>
+
+  <div data-on="batch fix" hidden>
+    <div class="rail"></div>
+    <div class="ticket"><h2 id="batchtitle" tabindex="-1"></h2><p id="batchsub"></p></div>
+    <div class="trays">
+      <section class="tray" id="tray0"><div><svg viewBox="100 112 160 184" aria-hidden="true"></svg><p></p><b></b></div><canvas role="img"></canvas></section>
+      <section class="tray" id="tray1"><div><svg viewBox="100 112 160 184" aria-hidden="true"></svg><p></p><b></b></div><canvas role="img"></canvas></section>
+    </div>
+  </div>
+
+  <div class="cardwrap" data-on="card" hidden>
+    <article class="card">
+      <svg id="cardpuff" viewBox="100 112 160 184" aria-hidden="true"></svg>
+      <h2 id="cardtitle" tabindex="-1">Early winners fool you</h2>
+      <dl><dt id="c1"></dt><dd id="d1"></dd><dt id="c2"></dt><dd id="d2"></dd><dt>5%</dt><dd>What it stays at if you wait for the timer, or use a rule built for peeking.</dd></dl>
+      <p><span id="cscore"></span><br>htwu1998.github.io/dont-peek</p>
+    </article>
+  </div>
 </div>
 
 <div class="counter">
+  <div data-on="round">
   <div id="play">
     <div class="reading"><div class="big" id="number"></div><div><p id="line"></p><p class="small" id="note"></p></div></div>
     <div class="keys solo" id="keys"><button id="one" type="button"></button><button id="two" type="button"></button></div>
@@ -168,9 +227,36 @@ h2:focus{outline-offset:6px}
     <h3>What the reading did, all 14 days</h3>
     <svg id="chart" role="img"></svg>
     <ul class="tally"><li><b id="t0">0</b>right calls</li><li><b id="t1">0</b>false wins</li><li><b id="t2">0</b>missed wins</li></ul>
-    <button id="again" type="button">Bake another</button>
+    <div class="next solo"><button id="again" type="button"></button></div>
+    <button id="skip" class="text" type="button">Skip to the big bake</button>
     <p class="fine">“Chance this is luck” is short for the p-value: how often pure luck alone would make a gap at least this big. Pouf is a made-up bakery, and its rounds are picked so you meet both real winners and duds.</p>
   </section>
+  </div>
+
+  <div class="panel" data-on="batch fix" hidden>
+    <label class="slide" for="looks">The peeker looks <output id="looksout" for="looks">14</output> <span id="times">times</span>, evenly spaced</label>
+    <input id="looks" type="range" min="1" max="50" value="14">
+  </div>
+  <div class="panel" data-on="batch" hidden>
+    <p id="batchline"></p>
+    <div class="next"><button id="tofix" type="button">Show me the fix</button><button id="rebake" class="plain" type="button">Bake again</button></div>
+  </div>
+  <div class="panel" data-on="fix" hidden>
+    <p id="fixline"></p>
+    <h3>How the glass works</h3>
+    <p>Look all you like. An early winner just needs far stronger proof than a late one. The bar relaxes as the timer runs down.</p>
+    <svg id="bars" role="img"></svg>
+    <h3>What it costs</h3>
+    <p id="costline"></p>
+    <table><thead><tr><th scope="col">Baker</th><th scope="col">Average day called</th><th scope="col">Found, of 1,000</th></tr></thead><tbody id="costrows"></tbody></table>
+    <p>The rule is called alpha spending (Lan and DeMets, 1983), in its O’Brien–Fleming form. It sets a 5% budget for false wins and spends almost none of it early. <a href="https://biostat.wiscweb.wisc.edu/resources/software/programs-for-computing-group-sequential-boundaries-using-the-lan-demets-method/">How the bars are worked out</a></p>
+    <div class="next"><button id="tocard" type="button">The short version</button><button id="refix" class="plain" type="button">Bake again</button></div>
+  </div>
+  <div class="panel" data-on="card" hidden>
+    <p>Made to screenshot. The bakery is made up, and the math is tested.</p>
+    <div class="next"><button id="replay" type="button">Play again</button><button id="tobatch" class="plain" type="button">Back to the big bake</button></div>
+    <p style="margin-top:16px"><a href="https://github.com/htwu1998/dont-peek">Code and tests on GitHub</a></p>
+  </div>
   <div class="sr" id="say" role="status" aria-live="polite"></div>
 </div>
 </main>
