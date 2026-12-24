@@ -10,6 +10,17 @@ A three-minute game about why stopping an A/B test the moment it looks like a wi
 
 Every A/B test is a soufflé in an oven, and checking the result early is opening the door. The peek doesn't change the data, but every extra look gives luck another chance to pass for a winner. Wait for the timer, or use a rule built for peeking.
 
+## More on the menu
+
+Four one-minute lessons, each with its own link:
+
+| Lesson | Teaches | The point |
+| --- | --- | --- |
+| [How Many Tasters?](https://htwu1998.github.io/dont-peek/#sample-size) | Sample size | Half the difference needs four times the customers |
+| [The Luck Stamp](https://htwu1998.github.io/dont-peek/#significance) | Statistical significance | Significant doesn't mean big, and no stamp doesn't mean no difference |
+| [Blame the Umbrella](https://htwu1998.github.io/dont-peek/#causation) | Correlation and causation | A coin flip breaks the link to hidden causes |
+| [Burnt Bottoms](https://htwu1998.github.io/dont-peek/#guardrails) | Guardrails | Choose what must not get worse, and the limit, before you start |
+
 ## How often peeking fools you
 
 These tests have no real difference. You check at evenly spaced times and stop at the first result under 5% (two-sided).
@@ -50,7 +61,7 @@ You need Node 20 or later. There is nothing to install.
 npm test
 ```
 
-The tests check the six rates above to within half a point, the sequential bars against published values, and that the sequential rule stays at or below 5%.
+The tests check the six rates above to within half a point, the sequential bars against published values, and that the sequential rule stays at or below 5%. They also check that each lesson's story matches its numbers.
 
 To play it on your own machine:
 
@@ -65,7 +76,8 @@ Then open <http://localhost:8000>.
 - "Chance this is luck" is the game's short name for the p-value: how often pure luck alone would make a gap at least this big.
 - The four rounds are picked, so that everyone meets a dud that looks like a winner. The 1,000-test bake is not: every bake is fresh and random.
 - The soufflé's height falls with the exact chance that a test with no difference would have fooled you by now, given the days you looked.
-- The bakery and its results are invented.
+- The bakery and its results are invented. The dots in Blame the Umbrella are simulated, with fixed seeds, so everyone sees the same days.
+- The menu remembers which lessons you've finished in your own browser. Nothing is sent anywhere.
 
 ## What's in here
 
@@ -74,6 +86,8 @@ Then open <http://localhost:8000>.
 | `stats.js` | All the math, shared by the page, the worker and the tests |
 | `game.js` | The four rounds |
 | `batch.js` | The 1,000-test bake, the glass door and the takeaway card |
+| `menu.js` | The menu and the four one-minute lessons |
+| `lessons.js` | The facts and rules behind those lessons, with no page code |
 | `bake-worker.js` | Runs the big bakes off the main thread |
 | `souffle.js` | Draws the soufflé |
 

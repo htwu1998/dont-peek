@@ -47,6 +47,15 @@ function upperTail(z) {
 // Two-sided p-value: how often luck alone would make a gap at least this big.
 export const luck = z => 2 * upperTail(Math.abs(z));
 
+// ---------- how big a crowd ----------
+// Shares of customers who buy: p1 with the old recipe, p2 with the new one.
+const spread = (p1, p2) => Math.sqrt(p1 * (1 - p1) + p2 * (1 - p2));
+export const driftFor = (p1, p2, perSide) => (p2 - p1) * Math.sqrt(perSide) / spread(p1, p2);
+
+// Chance that one look, with `perSide` customers on each side, finds the real winner
+// (the right side ahead and past the two-sided 5% bar).
+export const chanceToFind = (p1, p2, perSide) => upperTail(Z05 - driftFor(p1, p2, perSide));
+
 // One test. `drift` is the average z on the last day: 0 means no real difference.
 export function runTest(days, drift, normal) {
   const z = [], step = drift / Math.sqrt(days);

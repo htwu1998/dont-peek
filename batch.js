@@ -140,7 +140,7 @@ function openCard() {
   $('c2').textContent = swell.toFixed(1) + '×';
   $('d2').textContent = 'How big early winners look, next to their real size. Calling them early catches them on a lucky day.';
   $('cscore').textContent = right + wrong + missed ? `My bakes: ${[plural(right, 'right call', 'right calls'), plural(wrong, 'false win', 'false wins'), plural(missed, 'missed win', 'missed wins')].map(s => s.replaceAll(' ', '\u00a0')).join(', ')}` : 'Play it yourself:';
-  cancelAnimationFrame(frame); kit.screen('card'); $('cardtitle').focus({ preventScroll: true });
+  kit.finish(''); cancelAnimationFrame(frame); kit.screen('card'); $('cardtitle').focus({ preventScroll: true });
 }
 
 const label = () => { const n = Number($('looks').value); $('looksout').textContent = n; $('times').textContent = n === 1 ? 'time' : 'times'; $('looks').setAttribute('aria-valuetext', plural(n, 'look', 'looks')); };

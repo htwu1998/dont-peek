@@ -1,6 +1,7 @@
 import { Z05, rng, gaussian, luck, runTest, falseWinChance } from './stats.js';
 import { X, W, shape } from './souffle.js';
 import { openBatch } from './batch.js';
+import { setUp, openMenu, openLesson, isLesson, finish } from './menu.js';
 
 const DAYS = 14, ROUNDS = 4;
 const DAY_MS = 1250, FAST_MS = 230;
@@ -39,10 +40,14 @@ const NAGS = [
 
 const score = [0, 0, 0]; // right calls, false wins, missed wins
 
-// Shows one screen: round, batch, fix or card.
+// Shows one screen: round, batch, fix, card, menu or course.
+const OURS = ['round', 'batch', 'fix', 'card'];
+let current = 'round', lastOurs = 'round';
 function screen(name) {
+  current = name; if (OURS.includes(name)) lastOurs = name;
+  if (name !== 'round') clearTimeout(timer);
   document.querySelectorAll('[data-on]').forEach(el => { el.hidden = !el.dataset.on.split(' ').includes(name); });
-  document.body.classList.toggle('done', false);
+  document.body.classList.toggle('done', name === 'round' && game?.phase === 'done');
   scrollTo(0, 0);
 }
 
@@ -73,7 +78,7 @@ function newGame() {
   score.fill(0); round = 0;
   kinds = ['tempter', ...shuffle(['early', 'slow', 'short', random() < 0.25 ? 'fooled' : 'dud']).slice(0, ROUNDS - 1)];
   questions = [TESTS[0], ...shuffle(TESTS.slice(1))];
-  screen('round'); newRound();
+  game = null; screen('round'); newRound();
 }
 function deal() {
   const kind = KINDS[kinds.shift()], [question, a, b] = questions.shift();
@@ -151,8 +156,9 @@ function clockFace() {
   }).join('');
 }
 function clockButton() {
-  $('clock').hidden = !['baking', 'open', 'intro'].includes(game.phase);
-  $('clock').textContent = paused ? 'Run the clock' : 'Pause';
+  $('clock').hidden = current !== 'round' || !['baking', 'open', 'intro'].includes(game.phase);
+  $('tomenu').disabled = game.phase === 'serving'; // the reveal is only a second away
+  $('clock').textContent = paused ? 'Run clock' : 'Pause';
 }
 
 function newRound() {
@@ -276,7 +282,7 @@ function reveal() {
   $('again').textContent = round < ROUNDS ? 'Bake another' : 'Now bake 1,000';
   $('skip').hidden = round >= ROUNDS;
 
-  game.phase = 'done'; $('keys').style.visibility = ''; document.body.classList.add('done');
+  game.phase = 'done'; $('keys').style.visibility = ''; clockButton(); document.body.classList.toggle('done', current === 'round');
   $('oven').setAttribute('viewBox', '30 100 300 226');
   $('play').hidden = true; $('result').hidden = false;
   if (real) { mood(called ? 'proud' : 'cross'); movePuff(104, { kick: 420, shove: 120 }); }
@@ -312,7 +318,9 @@ $('clock').onclick = () => {
   if (game.phase === 'baking') { game.fast = false; bakeButtons(); schedule(); }
   say(paused ? 'Clock paused. You turn the days.' : 'Clock running.');
 };
-const bigBake = () => { clearTimeout(timer); openBatch({ screen, say, score, calm }); };
+const kit = { screen, say, score, calm, finish, go };
+setUp(kit);
+const bigBake = () => { clearTimeout(timer); openBatch(kit); };
 $('again').onclick = () => {
   if (round >= ROUNDS) return bigBake();
   newRound(); $('one').focus({ preventScroll: true }); scrollTo(0, 0); say(`Test ${round} of ${ROUNDS}. ${game.question}`);
@@ -322,4 +330,21 @@ $('replay').onclick = () => { newGame(); $('one').focus({ preventScroll: true })
 const rad = Math.PI * (1 - Z05 / 3.5);
 $('zone').setAttribute('d', `M276 74L${276 + 54 * Math.cos(rad)} ${74 - 54 * Math.sin(rad)}A54 54 0 0 1 330 74z`);
 const chartSize = new ResizeObserver(drawChart); chartSize.observe($('chart'));
-newGame();
+
+// ---------- finding your way: #menu, #sample-size and so on ----------
+let fresh = true; // start the main game over, rather than picking up where it was
+function go(id, restart = false) {
+  fresh = restart;
+  if (location.hash.slice(1) === id) route(); else location.hash = id;
+}
+function route() {
+  const id = location.hash.slice(1);
+  if (id === 'menu') openMenu();
+  else if (isLesson(id)) openLesson(id);
+  else if (fresh || !game) newGame();
+  else { screen(lastOurs); clockButton(); schedule(); }
+  fresh = false;
+}
+$('tomenu').onclick = $('more').onclick = () => go('menu');
+addEventListener('hashchange', route);
+route();
